@@ -13,8 +13,8 @@ const IS_PRODUCTION =
   Deno.env.get('MIDTRANS_IS_SANDBOX') === 'false';
 const IS_SANDBOX = !IS_PRODUCTION;
 const MIDTRANS_BASE_URL = IS_SANDBOX
-  ? 'https://api.sandbox.midtrans.com/v2'
-  : 'https://api.midtrans.com/v2';
+  ? 'https://app.sandbox.midtrans.com'
+  : 'https://app.midtrans.com';
 
 export default {
   fetch: withSupabase({ auth: 'user' }, async (req: Request, ctx: any) => {
@@ -110,7 +110,7 @@ export default {
         },
       };
 
-      const midtransResponse = await fetch(`${MIDTRANS_BASE_URL}/snap/transactions`, {
+      const midtransResponse = await fetch(`${MIDTRANS_BASE_URL}/snap/v1/transactions`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
