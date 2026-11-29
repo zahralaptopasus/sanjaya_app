@@ -135,6 +135,9 @@ export async function createOrder(params: {
         p_code: params.code,
         p_items: items,
         p_discount: params.discount,
+        p_payment_method: method,
+        p_shipping_cost: params.shippingCost ?? 0,
+        p_address: params.address ?? null,
       });
       data = fallback.data;
       error = fallback.error;
@@ -168,15 +171,23 @@ export async function createSnapToken(orderId: string): Promise<string | null> {
     });
     if (error) {
       console.error('create-snap error', error);
+      if (error?.context?.clone) {
+        console.error('create-snap error body', await error.context.clone().text());
+      }
       return null;
     }
     // prioritas 1: redirect_url (stabil untuk pembayaran via browser/redirect)
-    if (data && typeof data.redirect_url === 'string' && data.redirect_url) return data.redirect_url;
+    if (data && typeof data.redirect_url === 'string' && data.redirect_url) {
+      await supabase.from('orders').update({ snap_url: data.redirect_url }).eq('id', orderId);
+      return data.redirect_url;
+    }
     // prioritas 2: token Snap (fallback) -> bentuk URL vtweb sandbox
     if (data && typeof data.token === 'string' && data.token) {
       // fallback: Snap popup via token (WebView perlu load Snap SDK), tapi redirect_url lebih stabil
       console.warn('create-snap returned token only', data);
-      return `https://app.sandbox.midtrans.com/snap/v2/vtweb/${data.token}`;
+      const snapUrl = `https://app.sandbox.midtrans.com/snap/v2/vtweb/${data.token}`;
+      await supabase.from('orders').update({ snap_url: snapUrl }).eq('id', orderId);
+      return snapUrl;
     }
     return null;
   } catch (e) {
